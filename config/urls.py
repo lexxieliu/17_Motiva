@@ -27,4 +27,5 @@ urlpatterns = [
     path("accounts/logout/", LogoutView.as_view(), name="logout"),
     path("", include("motiva.urls_checkins")),
     path("", include("motiva.urls_reflections")),
+    path("", include("motiva.urls_data")),
 ]
