@@ -3,10 +3,16 @@
 {% block content %}
 <section>
   <h1>Your history</h1>
+  <p>{{ summary.total }} check-ins · {{ summary.reflected }} reflections · {{ summary.completed }} completed steps</p>
+  {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
+  <p><a href="{% url 'history_api' %}?{{ request.GET.urlencode }}">View your history as JSON</a></p>
   {% if has_checkins %}
     <form method="get" role="search">
+      {{ search_form.errors }}
       {{ search_form.q.label_tag }}
       {{ search_form.q }}
+      {{ search_form.outcome.label_tag }} {{ search_form.outcome }}
+      {{ search_form.source.label_tag }} {{ search_form.source }}
       <p><button type="submit">Search</button>{% if query %} <a href="{% url 'history_list' %}">Clear search</a>{% endif %}</p>
     </form>
     {% for checkin in checkins %}
@@ -21,6 +27,7 @@
         <p>
           <a href="{% url 'checkin_detail' checkin.pk %}">View action plan</a> ·
           <a href="{% url 'reflection_edit' checkin.pk %}">{% if checkin.reflection %}Edit reflection{% else %}Reflect{% endif %}</a>
+          · <a href="{% url 'checkin_delete' checkin.pk %}">Delete</a>
         </p>
       </article>
     {% empty %}
