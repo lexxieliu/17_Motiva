@@ -71,11 +71,15 @@ The response schema requires one JSON object:
 
 ## Resources, latency, and cost
 
-- One API request per check-in. No local GPU or model files.
+- At most one SDK attempt per configured model, tried in order. Two configured models can produce two provider requests for a check-in. No local GPU or model files.
 - About a few hundred input tokens (instructions, strategies, check-in) and under 100 output tokens per request.
 - Free tier: no token cost, but requests per minute and per day are limited per Google Cloud project. Exceeding them returns 429, which triggers the fallback.
 - On the paid tier, the cost per check-in would be a small fraction of a cent at this prompt size.
-- The request blocks the redirect after a check-in, so the timeout caps the wait before the fallback is used.
+- The request blocks the redirect after a check-in. The timeout applies to each model, so total waiting can span multiple model timeouts plus request overhead.
+
+## A4 verification boundary
+
+Automated tests verify fallback, malformed-output handling, owner-scoped data access, and persistence without live credentials. Historical model names and timing observations above came from existing project documentation and were not reverified in this update. Verify an available model with the team's key and record five actual outputs and human quality ratings before submission. Use `python scripts/evaluate_a4.py --live --output docs/evaluation_live.json` and review output usefulness separately.
 
 ## Privacy
 
