@@ -18,7 +18,10 @@ logger = logging.getLogger(__name__)
 # unavailable (404) or too slow is skipped and the next one is tried.
 DEFAULT_MODELS = "gemini-flash-lite-latest,gemini-3.1-flash-lite"
 # Gemini 3.x always "thinks", so allow more than a typical web request.
-TIMEOUT_SECONDS = int(os.environ.get("GEMINI_TIMEOUT_SECONDS", "15"))  # per model attempt
+try:
+    TIMEOUT_SECONDS = min(30, max(1, int(os.environ.get("GEMINI_TIMEOUT_SECONDS", "15"))))
+except ValueError:
+    TIMEOUT_SECONDS = 15
 MAX_ACTION_CHARS = 300
 MAX_RATIONALE_CHARS = 300
 MAX_GOAL_CHARS = 1000
@@ -82,11 +85,15 @@ def validate(data, available_minutes):
     if not isinstance(data, dict):
         raise ValueError("response is not a JSON object")
     strategy = data.get("strategy")
-    action = (data.get("action") or "").strip()
-    rationale = (data.get("rationale") or "").strip()
+    action = data.get("action")
+    rationale = data.get("rationale")
     minutes = data.get("estimated_minutes")
-    if strategy not in STRATEGIES:
-        raise ValueError(f"unknown strategy: {strategy!r}")
+    if not isinstance(strategy, str) or strategy not in STRATEGIES:
+        raise ValueError("unknown strategy")
+    if not isinstance(action, str) or not isinstance(rationale, str):
+        raise ValueError("action and rationale must be strings")
+    action = action.strip()
+    rationale = rationale.strip()
     if not action or len(action) > MAX_ACTION_CHARS:
         raise ValueError("action is empty or too long")
     if not rationale or len(rationale) > MAX_RATIONALE_CHARS:
@@ -132,7 +139,14 @@ def suggest_action(checkin):
     except ImportError:
         logger.warning("AI suggestion skipped: google-genai is not installed")
         return None
-    client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=TIMEOUT_SECONDS * 1000))
+    try:
+        client = genai.Client(api_key=api_key, http_options=types.HttpOptions(
+            timeout=TIMEOUT_SECONDS * 1000,
+            retry_options=types.HttpRetryOptions(attempts=1),
+        ))
+    except Exception as exc:
+        logger.warning("AI client unavailable (%s); using rule-based fallback", type(exc).__name__)
+        return None
 
     start = time.perf_counter()
     for model in models:
@@ -142,8 +156,8 @@ def suggest_action(checkin):
             cleaned = validate(json.loads(response.text or ""), checkin.available_minutes)
         except Exception as exc:  # overload, quota (429), timeout, network, parsing or validation
             logger.warning(
-                "AI suggestion failed on %s after %d ms (%s): %s",
-                model, int((time.perf_counter() - attempt_start) * 1000), type(exc).__name__, str(exc)[:200],
+                "AI suggestion failed on %s after %d ms (%s)",
+                model, int((time.perf_counter() - attempt_start) * 1000), type(exc).__name__,
             )
             continue
         latency_ms = int((time.perf_counter() - start) * 1000)

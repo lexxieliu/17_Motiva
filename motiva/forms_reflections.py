@@ -16,3 +16,11 @@ class ReflectionForm(forms.ModelForm):
 
 class HistorySearchForm(forms.Form):
     q = forms.CharField(label="Search goals", required=False, max_length=200)
+    outcome = forms.ChoiceField(
+        label="Outcome", required=False,
+        choices=[("", "All outcomes"), ("pending", "No reflection yet"), *Reflection.Outcome.choices],
+    )
+    source = forms.ChoiceField(
+        label="Suggestion source", required=False,
+        choices=[("", "All suggestions"), ("ai", "AI"), ("rule", "Rule based")],
+    )
