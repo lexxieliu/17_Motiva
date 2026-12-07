@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 
 # Comma-separated; tried in order. A model that is overloaded (503), rate-limited (429),
 # unavailable (404) or too slow is skipped and the next one is tried.
-DEFAULT_MODELS = "gemini-flash-lite-latest,gemini-3.1-flash-lite"
+DEFAULT_MODELS = "gemini-3.5-flash-lite,gemini-3.1-flash-lite"
 # Gemini 3.x always "thinks", so allow more than a typical web request.
 try:
     TIMEOUT_SECONDS = min(30, max(1, int(os.environ.get("GEMINI_TIMEOUT_SECONDS", "15"))))

@@ -1,102 +1,31 @@
 # Motiva AI integration
 
-**Status: Integrated.** A saved check-in is sent to Google Gemini, which suggests one next action. The user reviews and edits it before saving. If the AI is unavailable or its output fails validation, Motiva uses the rule-based suggestion instead. Code: `motiva/ai_suggestions.py`, called from `checkin_create` in `motiva/views_checkins.py`.
+Motiva sends a valid check-in to the Google Gemini API and returns one structured next action. The user reviews and edits the action before saving. The deployed model order is **gemini-3.5-flash-lite**, then **gemini-3.1-flash-lite**. The same explicit defaults are in `.env.example` and `motiva/ai_suggestions.py`. Override with a comma-separated GEMINI_MODEL value when provider availability changes.
 
-## Model
+## Why this approach
 
-**Gemini Flash-Lite** (`gemini-flash-lite-latest`, Google's alias for the current Flash-Lite model), with the pinned **Gemini 3.1 Flash-Lite** (`gemini-3.1-flash-lite`) as a backup model, through the Google Gemini API (`google-genai` SDK) on the free tier. `GEMINI_MODEL` in `.env` holds a comma-separated list tried in order: if a model is overloaded (503), rate-limited (429), unavailable (404), or times out, the next one is tried before falling back to the rule-based action.
+The task is short, structured study-action generation. A hosted Flash-Lite model requires no local GPU or weights and supports a schema for strategy, action, estimated_minutes and rationale. Format validation makes the result usable in a Django form; it does not establish educational usefulness or correctness. Source: https://ai.google.dev/gemini-api/docs/models.
 
-Why it fits:
+## Input, output and Django workflow
 
-- The task is short, structured text generation: one feasible next step from a small check-in. It does not need a large model or fine-tuning.
-- A Flash-Lite model keeps response time low for an interactive form. In a test on Nov 13, 2026, with the app's exact request, Flash-Lite (latest) answered in about 1.8 s and 3.1 Flash-Lite in about 10 s, while 3.8 Flash was overloaded (503) and 3.5 Flash timed out. The thinking level is set to `low` to reduce latency.
-- JSON mode with a response schema returns output that Django can parse and validate.
-- A hosted API needs no GPU, model weights, or model server in the Django deployment.
+The prompt contains a goal (up to 1,000 characters), readable barrier, available minutes, confidence/importance/demand ratings, and five curated strategies. No account ID, username, email or check-in ID is sent. Free-text goals can still contain private information, so the form warns users to avoid it.
 
-## Setup
+A valid POST builds an unsaved check-in, calls `suggest_action`, validates the result and saves the suggestion plus source and latency. The detail page labels AI versus rule output. Original `suggested_action` is preserved separately from editable `next_action`; reflections and history use persisted records.
 
-1. `python -m pip install -r requirements.txt` (adds `google-genai` and `python-dotenv`).
-2. Copy `.env.example` to `.env` and set `GEMINI_API_KEY` (from Google AI Studio). `.env` is gitignored.
-3. `python manage.py migrate` (adds the suggestion fields to `CheckIn`).
+The JSON output must contain a known strategy, nonempty action and rationale (each at most 300 characters), and integer estimated_minutes between one and the available time. Wrong types, invalid JSON, client startup failure, provider errors and timeouts result in a clearly labeled rule fallback after the configured models are exhausted. A missing key immediately uses the fallback. Each model gets one SDK attempt. The deployed timeout is 20 seconds per model; two models can therefore span two timeout periods plus request overhead. Requests are synchronous.
 
-Without a key, the app still works and uses rule-based suggestions.
+## Reproduce evaluation
 
-## Input
+- Set a private GEMINI_API_KEY locally, then run `python scripts/evaluate_a4.py --live --output docs/evaluation_live.json`.
+- Default offline mode (`python scripts/evaluate_a4.py`) disables provider calls and uses a temporary database. It does not establish real AI integration.
+- `evaluation_live_3_1.json` preserves five genuine Gemini 3.1 workflows. `evaluation_live.json` preserves the later five-case deployment-model experiment, including one fallback after both provider attempts failed.
+- `ai_quality_review.md` contains inputs, actual outputs, 1–10 rubric scores, measured latency and limitations for both experiments. These are AI-assisted rubric reviews, not independent human ratings. Script scores concern workflow correctness separately.
+- `deployed_workflow.json` and `deployment_http_checks.json` record the public app workflow, actual AI result, privacy, persistence and security checks. Synthetic inputs only; no fabricated seed data were used.
 
-Django builds the prompt from the saved check-in only:
+Logs record model, latency, token counts and strategy. They omit prompts, raw responses and raw exception messages. CheckIn stores AI source, strategy, rationale, estimated time and latency. The original and edited action can be compared, but no user-study outcomes were measured.
 
-| Field | Source |
-| --- | --- |
-| goal | `CheckIn.goal` (truncated to 1,000 characters) |
-| barrier | `CheckIn.barrier` (readable label) |
-| available_minutes | `CheckIn.available_minutes` |
-| confidence, importance, demand | `CheckIn` ratings (1–5) |
-| strategies | Curated list of five strategies in `STRATEGIES` (`start`, `confidence`, `value`, `time`, `other`) |
+## Limitations, privacy and cost
 
-No account identifiers are sent: no user ID, username, email, or check-in ID.
+Observed provider ServerError caused two hosted fallbacks and one failed two-model evaluation case. Changing model order restored a genuine hosted response; availability remains uncertain. Suggestions can assume a particular mathematical procedure or propose too much work for the available time. Users must review them. Input instructions and schema checks reduce but do not eliminate prompt-injection risk. The application is study support, not counseling.
 
-## Output
-
-The response schema requires one JSON object:
-
-```json
-{
-  "strategy": "start",
-  "action": "Open the Chapter 4 slides and write three notes on reaction rates.",
-  "estimated_minutes": 15,
-  "rationale": "A single source and a fixed number of notes make it easy to begin."
-}
-```
-
-## Django workflow
-
-1. The user submits a valid check-in.
-2. `suggest_action(checkin)` builds the prompt and calls Gemini with a 15-second timeout per model (`GEMINI_TIMEOUT_SECONDS`). While waiting, the submit button shows "Generating your next step with AI…".
-3. The response is parsed and validated:
-   - valid JSON with all four fields present and non-empty;
-   - `strategy` is in the curated list;
-   - `estimated_minutes` is an integer from 1 to `available_minutes`;
-   - `action` and `rationale` are at most 300 characters.
-4. The check-in is saved with the suggestion, its source (`ai` or `rule`), strategy, rationale, estimated minutes, and latency.
-5. The action page (`checkin_detail`) shows the suggestion labeled **AI suggestion (generated by Gemini)** with its strategy and rationale, pre-filled in the editable action field.
-6. The user edits if needed and saves. The saved text is stored in `next_action`; the original suggestion stays in `suggested_action`.
-
-**Fallback:** if the API key is missing, the call times out, the free-tier quota is exceeded (HTTP 429), or the output fails validation, the check-in is still saved and the page shows the labeled rule-based suggestion. The fallback keeps the workflow usable. It is not the AI feature.
-
-## Logging and data for evaluation
-
-- Each call logs model, latency, input/output token counts, and strategy to the `runserver` console. Prompts and raw responses are not logged.
-- `CheckIn.suggestion_source` and `CheckIn.ai_latency_ms` are stored, so the AI success/fallback rate and latency can be analyzed later. Comparing `suggested_action` with the saved `next_action` shows how often users edit the suggestion.
-- The admin list (`/admin/`) shows source and latency per check-in.
-
-## Resources, latency, and cost
-
-- At most one SDK attempt per configured model, tried in order. Two configured models can produce two provider requests for a check-in. No local GPU or model files.
-- About a few hundred input tokens (instructions, strategies, check-in) and under 100 output tokens per request.
-- Free tier: no token cost, but requests per minute and per day are limited per Google Cloud project. Exceeding them returns 429, which triggers the fallback.
-- On the paid tier, the cost per check-in would be a small fraction of a cent at this prompt size.
-- The request blocks the redirect after a check-in. The timeout applies to each model, so total waiting can span multiple model timeouts plus request overhead.
-
-## A4 verification boundary
-
-Automated tests verify fallback, malformed-output handling, owner-scoped data access, and persistence without live credentials. Historical model names and timing observations above came from existing project documentation and were not reverified in this update. Verify an available model with the team's key and record five actual outputs and human quality ratings before submission. Use `python scripts/evaluate_a4.py --live --output docs/evaluation_live.json` and review output usefulness separately.
-
-## Privacy
-
-- Only the fields listed above are sent. No account identifiers.
-- The goal is free text and may contain personal details. The check-in form tells users that their input is sent to Google Gemini and asks them to avoid personal information.
-- On the Gemini API free tier, Google may use submitted content to improve its products. A paid tier would be needed for stricter data handling.
-- The API key is read from `GEMINI_API_KEY` and is never committed.
-
-## Tests
-
-`python manage.py test motiva` covers output validation (unknown strategy, minutes over the limit, empty action), saving and displaying an AI suggestion (with the model call mocked), the rule-based fallback, and a missing API key.
-
-## Limitations
-
-- Suggestions may be generic, off-topic, or poorly matched to the barrier. Validation checks the format, not usefulness.
-- `estimated_minutes` is the model's guess, not a measured duration.
-- Output varies between calls for the same input.
-- Goal text could contain instructions aimed at the model. The system instruction and validation limit the effect, but cannot fully prevent it.
-- Free-tier rate limits, provider overload (503), and network failures make the AI feature unavailable at times (the fallback is used).
-- Motiva suggests study steps. It is not counseling or mental-health support.
+The actual account is Free tier with paid billing not enabled. Quotas can prevent calls; the app uses its fallback without enabling paid billing. Free-tier provider data practices differ from paid usage, so use synthetic inputs for course demonstrations. For a production deployment, review provider terms and privacy requirements. Keys remain in local .env/host environment variables and are excluded from Git. No application-wide rate limiter or production throughput benchmark is claimed.

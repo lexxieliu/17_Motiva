@@ -1,0 +1,24 @@
+{
+  "checked_at_utc": "2026-12-07T16:17:44.280967+00:00",
+  "application_url": "https://motiva-team17-ashley.onrender.com",
+  "application_code_commit": "93dedbfcba96027280fcb7a717d0add3e8ec1871",
+  "checks": {
+    "anonymous_api_status": 401,
+    "private_cache_header": "max-age=0, no-cache, no-store, must-revalidate, private",
+    "hsts": "max-age=31536000; includeSubDomains; preload",
+    "static_css_status": 200,
+    "owner_count": 2,
+    "ai_record_3_and_reflection_persisted": true,
+    "filtered_api_count": 1,
+    "invalid_page_size_status": 400,
+    "pagination_has_next": true,
+    "deleted_record_status": 404,
+    "session_cookie_secure": true,
+    "session_cookie_http_only": true,
+    "other_account_count": 0,
+    "other_account_record_status": 404,
+    "other_account_delete_status": 404
+  },
+  "result": "PASS",
+  "notes": "Synthetic demo records only. Passwords, cookies and API keys are omitted."
+}
