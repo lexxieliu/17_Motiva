@@ -55,7 +55,7 @@ Open <http://127.0.0.1:8000/> and sign in.
 
 ## Verification
 
-Run `python manage.py test motiva` (23 tests). Run `python scripts/evaluate_a4.py` for five synthetic offline workflows in a temporary database. This produces workflow scores, not AI semantic quality scores. For live outputs, configure a working Gemini model/key and run `python scripts/evaluate_a4.py --live --output docs/evaluation_live.json`; review the actual output quality separately. Live model availability and public deployment remain to be verified.
+Run `python manage.py test motiva` (27 tests). Run `python scripts/evaluate_a4.py` for five synthetic offline workflows in a temporary database. This produces workflow scores, not AI semantic quality scores. For live outputs, configure a working Gemini model/key and run `python scripts/evaluate_a4.py --live --output docs/evaluation_live.json`; review the actual output quality separately. Live model availability and public deployment remain to be verified.
 
 ## History API
 
@@ -76,7 +76,7 @@ A managed Python web service can use build command `bash build.sh` and start com
 - `GEMINI_MODEL`: currently available provider model identifiers, comma-separated
 - `PORT`: supplied by the web host
 
-The start command migrates and runs Gunicorn; WhiteNoise serves collected static files. Create a private account with `python manage.py createsuperuser` through the host console. Verify login, check-in, AI result, action editing, reflection, history/API, deletion, and persistence after restart. The proxy must set and sanitize `X-Forwarded-Proto` because Django trusts that header for HTTPS. Do not expose the backend directly through an untrusted proxy. Run `python manage.py check --deploy` with production environment settings.
+The start command migrates, optionally initializes demo accounts, and runs Gunicorn; WhiteNoise serves collected static files. On hosts with a shell, create a private account with `python manage.py createsuperuser`. On a free Render service without a shell, supply private `MOTIVA_DEMO_ACCOUNTS` JSON (up to three objects with `username` and a strong `password`) before the first startup. `python manage.py bootstrap_demo_accounts` creates normal accounts only, preserves existing accounts and passwords, and creates no synthetic AI results. Remove that environment variable after confirming account creation. Verify login, check-in, AI result, action editing, reflection, history/API, deletion, and persistence after restart. The proxy must set and sanitize `X-Forwarded-Proto` because Django trusts that header for HTTPS. Do not expose the backend directly through an untrusted proxy. Run `python manage.py check --deploy` with production environment settings.
 
 Keep `.env`, databases and API keys out of Git. AI logs omit prompt text and raw provider errors. The app has no public signup or application-wide rate limiter; restrict access and configure provider quotas/host throttling for a public demo. Calls are synchronous and can span multiple per-model timeouts. Timer and account settings remain future extensions.
 
