@@ -53,6 +53,10 @@ Open <http://127.0.0.1:8000/> and sign in.
 
 **Integrated.** Suggestions come from Gemini Flash-Lite (with a backup model), with validation and a rule-based fallback. See [README_AI.md](README_AI.md).
 
+## Live prototype
+
+https://motiva-team17-ashley.onrender.com — sign-in required. Demo login details are shared privately with the team/instructor. The free instance can take roughly a minute to wake; the database expires January 5, 2027.
+
 ## Verification
 
 Run `python manage.py test motiva` (27 tests). Run `python scripts/evaluate_a4.py` for five synthetic offline workflows in a temporary database. This produces workflow scores, not AI semantic quality scores. For live outputs, configure a working Gemini model/key and run `python scripts/evaluate_a4.py --live --output docs/evaluation_live.json`; review the actual output quality separately. Live model availability and public deployment remain to be verified.
@@ -83,3 +87,16 @@ Keep `.env`, databases and API keys out of Git. AI logs omit prompt text and raw
 ## Course submission
 
 Team 17: Ashley Zhou and Lexxie Liu. Submit the final repository URL and an accessible actual-product video of at most three minutes through Canvas by December 8, 2026, at 11:59 PM. One submission covers the team. The existing A3 scope and verification materials remain in `docs/`.
+
+## Final technical evidence
+
+- [Live AI experiments and quality review](docs/ai_quality_review.md)
+- [Verified deployment and limitations](docs/deployment_status.md)
+- [Reproduce deployment](docs/deployment.md)
+- [Public HTTP/security checks](docs/deployment_http_checks.json)
+- [Hosted workflow checks](docs/deployed_workflow.json)
+- [Controlled failure and improvement evidence](docs/failure_analysis.md)
+- [Security](docs/security.md)
+- [Hosting costs and 10,000-DAU scaling discussion](docs/infrastructure_cost_scalability.md)
+
+The code and engineering verification are available here. The final product-demonstration video remains a separate team deliverable; it must show the actual application and be no longer than three minutes.
