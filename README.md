@@ -9,6 +9,7 @@ Motiva helps college students turn a learning goal and its immediate barrier int
 - **AI action planning:** a valid check-in is sent to Google Gemini, which suggests one next action with a strategy and rationale. The suggestion is labeled as AI-generated, and the user can edit it before saving. If the AI is unavailable, a rule-based suggestion is used.
 - **Reflection:** record whether the action was completed, partly completed, or not started, with optional notes. Each check-in has one reflection; later edits update it.
 - **History:** the user's own check-ins, newest first, with goal, action, date, and outcome or "No reflection yet". Includes a goal search.
+- **Data and privacy controls:** filter history by outcome or suggestion source, view account counts, retrieve paginated personal JSON history, and delete a check-in with its reflection after confirmation.
 - Each user can see and change only their own records.
 
 ## Run locally
@@ -45,27 +46,40 @@ Open <http://127.0.0.1:8000/> and sign in.
 | `/checkins/<id>/` | `checkin_detail` | View the check-in and edit its action |
 | `/checkins/<id>/reflect/` | `reflection_edit` | Save or update the reflection |
 | `/history/` | `history_list` | View and search past check-ins |
+| `/api/history/` | `history_api` | Filtered, paginated personal JSON history |
+| `/checkins/<id>/delete/` | `checkin_delete` | Confirm and delete an owned entry and reflection |
 
 ## AI status
 
 **Integrated.** Suggestions come from Gemini Flash-Lite (with a backup model), with validation and a rule-based fallback. See [README_AI.md](README_AI.md).
 
-## Known gaps
+## Verification
 
-- The work-session timer, account settings, and public registration are planned.
-- Settings are for local development only (`DEBUG = True`). The app is not deployed.
-- Tests cover AI output validation, the AI suggestion flow, and the fallback (`python manage.py test motiva`).
+Run `python manage.py test motiva` (23 tests). Run `python scripts/evaluate_a4.py` for five synthetic offline workflows in a temporary database. This produces workflow scores, not AI semantic quality scores. For live outputs, configure a working Gemini model/key and run `python scripts/evaluate_a4.py --live --output docs/evaluation_live.json`; review the actual output quality separately. Live model availability and public deployment remain to be verified.
 
-## A3 submission materials
+## History API
 
-Team 17 consists of Ashley Zhou and Lexxie Liu. The A3 materials are in this repository.
+Authenticated GET `/api/history/` returns personal `results`, filtered `count`, `page`, `page_size`, `has_next`, and overall account `summary`. Query parameters: `q` (goal search), `source` (`ai` or `rule`), `outcome` (`completed`, `partial`, `not_started`, or `pending`), `page` (minimum 1), and `page_size` (1–100, default 25). Empty filters mean all. Invalid parameters return 400; anonymous requests return JSON 401. Browser session authentication is used. Responses are marked private/non-cacheable. Summary counts cover the whole account, not only filtered rows.
 
-- [Product scope update](docs/product_scope.md)
-- [AI technical plan](README_AI.md)
-- [Development progress and roadmap](docs/roadmap.md)
-- [Integrated prototype verification](docs/a3_checks.md)
+Deleting an owned check-in requires the confirmation page and a CSRF-protected POST. Its reflection is deleted with it. Other users cannot view or delete the record.
 
-Submit the repository URL through Canvas by November 9, 2026 at 11:59 PM.
+## Production setup
 
-See [HANDOFF.md](HANDOFF.md) for the handoff status.
+A managed Python web service can use build command `bash build.sh` and start command from `Procfile`. Set private environment values on the host:
 
+- `DJANGO_DEBUG=false`
+- `DJANGO_SECRET_KEY`: a fresh private random secret
+- `DJANGO_ALLOWED_HOSTS`: the exact application hostname
+- `DJANGO_CSRF_TRUSTED_ORIGINS`: the exact HTTPS origin
+- `DATABASE_URL`: managed PostgreSQL connection string
+- `GEMINI_API_KEY`: private provider key
+- `GEMINI_MODEL`: currently available provider model identifiers, comma-separated
+- `PORT`: supplied by the web host
+
+The start command migrates and runs Gunicorn; WhiteNoise serves collected static files. Create a private account with `python manage.py createsuperuser` through the host console. Verify login, check-in, AI result, action editing, reflection, history/API, deletion, and persistence after restart. The proxy must set and sanitize `X-Forwarded-Proto` because Django trusts that header for HTTPS. Do not expose the backend directly through an untrusted proxy. Run `python manage.py check --deploy` with production environment settings.
+
+Keep `.env`, databases and API keys out of Git. AI logs omit prompt text and raw provider errors. The app has no public signup or application-wide rate limiter; restrict access and configure provider quotas/host throttling for a public demo. Calls are synchronous and can span multiple per-model timeouts. Timer and account settings remain future extensions.
+
+## Course submission
+
+Team 17: Ashley Zhou and Lexxie Liu. Submit the final repository URL and an accessible actual-product video of at most three minutes through Canvas by December 8, 2026, at 11:59 PM. One submission covers the team. The existing A3 scope and verification materials remain in `docs/`.

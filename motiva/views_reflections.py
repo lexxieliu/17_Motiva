@@ -3,6 +3,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
 from .forms_reflections import HistorySearchForm, ReflectionForm
+from .history import history_queryset, history_summary
 from .models import CheckIn, Reflection
 
 
@@ -23,17 +24,15 @@ def reflection_edit(request, pk):
 @login_required
 @require_http_methods(["GET"])
 def history_list(request):
-    checkins = CheckIn.objects.filter(owner=request.user).select_related("reflection")
-    has_checkins = checkins.exists()
     search_form = HistorySearchForm(request.GET)
-    query = ""
-    if search_form.is_valid():
-        query = search_form.cleaned_data["q"].strip()
-        if query:
-            checkins = checkins.filter(goal__icontains=query)
-    checkins = checkins.order_by("-created_at", "-pk")
+    valid = search_form.is_valid()
+    filters = search_form.cleaned_data if valid else {}
+    summary = history_summary(request.user)
+    checkins = history_queryset(request.user, filters) if valid else CheckIn.objects.none()
     return render(
         request,
         "motiva/history_list.html",
-        {"checkins": checkins, "has_checkins": has_checkins, "search_form": search_form, "query": query},
+        {"checkins": checkins, "has_checkins": summary["total"] > 0,
+         "search_form": search_form, "query": filters.get("q", ""), "summary": summary},
+        status=200 if valid else 400,
     )
