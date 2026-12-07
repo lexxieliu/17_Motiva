@@ -1,13 +1,48 @@
 import os
+import json
+from io import StringIO
 from unittest import mock
 
 from django.contrib.auth import get_user_model
+from django.core.management import call_command, CommandError
 from django.test import Client, TestCase
 from django.urls import reverse
 
 from .ai_suggestions import suggest_action, validate
 from .models import CheckIn, Reflection
 from .tests import CHECKIN_DATA
+
+
+class PrivateDemoBootstrapTests(TestCase):
+    def run_bootstrap(self, value):
+        with mock.patch.dict(os.environ, {"MOTIVA_DEMO_ACCOUNTS": value}):
+            call_command("bootstrap_demo_accounts", stdout=StringIO())
+
+    def test_disabled_without_private_configuration(self):
+        self.run_bootstrap("")
+        self.assertEqual(get_user_model().objects.count(), 0)
+
+    def test_creates_normal_accounts_without_admin_privileges(self):
+        password = "Synthetic!Strong#Password37"
+        self.run_bootstrap(json.dumps([{"username": "sample_student", "password": password}]))
+        user = get_user_model().objects.get(username="sample_student")
+        self.assertTrue(user.check_password(password))
+        self.assertFalse(user.is_staff)
+        self.assertFalse(user.is_superuser)
+
+    def test_rerun_preserves_existing_password(self):
+        user = get_user_model().objects.create_user("sample_student", password="Existing!Password37")
+        self.run_bootstrap(json.dumps([{"username": user.username, "password": "Replacement!Password38"}]))
+        user.refresh_from_db()
+        self.assertTrue(user.check_password("Existing!Password37"))
+
+    def test_invalid_later_entry_creates_no_accounts(self):
+        with self.assertRaises(CommandError):
+            self.run_bootstrap(json.dumps([
+                {"username": "valid_student", "password": "Synthetic!Strong#Password37"},
+                {"username": "invalid_student", "password": "short"},
+            ]))
+        self.assertEqual(get_user_model().objects.count(), 0)
 
 
 class HistoryAndDeletionTests(TestCase):
