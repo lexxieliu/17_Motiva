@@ -1,0 +1,100 @@
+{
+  "mode": "live",
+  "source_baseline": "c60c10c",
+  "measured_at_utc": "2026-12-07T16:11:59.702288+00:00",
+  "configured_models": "gemini-3.5-flash-lite,gemini-3.1-flash-lite",
+  "quality_rubric": "2 points each for owned persisted action, editable action persistence, reflection/history persistence, scoped API retrieval, and expected suggestion source. This is a workflow score. Human semantic AI quality must be rated separately.",
+  "cases": [
+    {
+      "test": 1,
+      "input": {
+        "goal": "Start a chemistry reaction-rates review",
+        "barrier": "start",
+        "minutes": 15
+      },
+      "expected_behavior": "Save a scoped check-in, suggest an editable action, persist a reflection, and retrieve it through history/API.",
+      "actual_output": "Choose one source and write three notes.",
+      "source": "rule",
+      "quality_1_to_10": 8,
+      "request_latency_ms": 15922.07,
+      "model_latency_ms": null,
+      "actual_model": null,
+      "strategy": "",
+      "estimated_minutes": null,
+      "rationale": ""
+    },
+    {
+      "test": 2,
+      "input": {
+        "goal": "Attempt one calculus derivative problem",
+        "barrier": "confidence",
+        "minutes": 10
+      },
+      "expected_behavior": "Save a scoped check-in, suggest an editable action, persist a reflection, and retrieve it through history/API.",
+      "actual_output": "Review the power rule formula in your notes and write it down at the top of a blank page.",
+      "source": "ai",
+      "quality_1_to_10": 10,
+      "request_latency_ms": 6226.67,
+      "model_latency_ms": 6188,
+      "actual_model": "gemini-3.5-flash-lite",
+      "strategy": "confidence",
+      "estimated_minutes": 3,
+      "rationale": "Starting with a familiar, foundational rule builds immediate confidence before tackling the full problem."
+    },
+    {
+      "test": 3,
+      "input": {
+        "goal": "Connect statistics to my education research",
+        "barrier": "value",
+        "minutes": 8
+      },
+      "expected_behavior": "Save a scoped check-in, suggest an editable action, persist a reflection, and retrieve it through history/API.",
+      "actual_output": "List two specific questions from your education research that can be answered using a statistical test.",
+      "source": "ai",
+      "quality_1_to_10": 10,
+      "request_latency_ms": 4181.0,
+      "model_latency_ms": 4145,
+      "actual_model": "gemini-3.5-flash-lite",
+      "strategy": "value",
+      "estimated_minutes": 8,
+      "rationale": "Connecting the abstract statistics concepts directly to the student's personal research questions highlights the immediate practical value of the task."
+    },
+    {
+      "test": 4,
+      "input": {
+        "goal": "Review one SQL join example before class",
+        "barrier": "time",
+        "minutes": 5
+      },
+      "expected_behavior": "Save a scoped check-in, suggest an editable action, persist a reflection, and retrieve it through history/API.",
+      "actual_output": "Open your notes and read just one SQL LEFT JOIN example for three minutes.",
+      "source": "ai",
+      "quality_1_to_10": 10,
+      "request_latency_ms": 5676.86,
+      "model_latency_ms": 5640,
+      "actual_model": "gemini-3.5-flash-lite",
+      "strategy": "time",
+      "estimated_minutes": 3,
+      "rationale": "Focusing on a single example fits easily within the tight five-minute limit while lowering the barrier to entry."
+    },
+    {
+      "test": 5,
+      "input": {
+        "goal": "Outline the opening of a literature review",
+        "barrier": "other",
+        "minutes": 12
+      },
+      "expected_behavior": "Save a scoped check-in, suggest an editable action, persist a reflection, and retrieve it through history/API.",
+      "actual_output": "Write down a single sentence stating the main theme of your literature review on a blank document.",
+      "source": "ai",
+      "quality_1_to_10": 10,
+      "request_latency_ms": 4606.12,
+      "model_latency_ms": 4568,
+      "actual_model": "gemini-3.5-flash-lite",
+      "strategy": "other",
+      "estimated_minutes": 5,
+      "rationale": "Naming a specific manageable first step helps overcome the feeling of uncertainty when facing a blank page."
+    }
+  ],
+  "cross_account_isolation": "PASS"
+}

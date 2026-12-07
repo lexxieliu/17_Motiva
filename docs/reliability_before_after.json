@@ -1,0 +1,38 @@
+{
+  "source_baseline": "ee2f327dad842359941ba6db49a911896211b1f9",
+  "method": "Injected SDK startup failure, malformed numeric action, and anonymous API request; not live provider measurements.",
+  "before": [
+    {
+      "case": "Client initialization failure",
+      "actual": "RuntimeError",
+      "expected": "Return None so Django saves the rule-based fallback"
+    },
+    {
+      "case": "Malformed action field type",
+      "actual": "AttributeError",
+      "expected": "ValueError from deliberate schema validation"
+    },
+    {
+      "case": "History JSON API",
+      "actual": 404,
+      "expected": "401 JSON authentication response"
+    }
+  ],
+  "after": [
+    {
+      "case": "Client initialization failure",
+      "actual": "handled",
+      "expected": "Return None so Django saves the rule-based fallback"
+    },
+    {
+      "case": "Malformed action field type",
+      "actual": "ValueError",
+      "expected": "ValueError from deliberate schema validation"
+    },
+    {
+      "case": "History JSON API",
+      "actual": 401,
+      "expected": "401 JSON authentication response"
+    }
+  ]
+}

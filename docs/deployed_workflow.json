@@ -1,0 +1,29 @@
+{
+  "application_url": "https://motiva-team17-ashley.onrender.com",
+  "application_code_commit": "93dedbfcba96027280fcb7a717d0add3e8ec1871",
+  "verified_on": "2026-12-07",
+  "synthetic_records": true,
+  "genuine_ai_record": {
+    "id": 3,
+    "goal": "Practice the power rule by differentiating x squared in my calculus notes",
+    "source": "ai",
+    "original_action": "Write down the general power rule formula at the top of a blank page to remind yourself of the pattern. Then, apply it to differentiate x squared.",
+    "saved_action": "Write the power rule from my notes, differentiate x squared, and check the answer.",
+    "reflection_outcome": "completed"
+  },
+  "observations": {
+    "login": "PASS",
+    "required_form_field_blocked_empty_submission": "PASS",
+    "real_ai_suggestion_and_rationale_displayed": "PASS",
+    "saved_action_edit": "PASS",
+    "reflection_and_history": "PASS",
+    "goal_outcome_source_filters": "PASS",
+    "json_history": "PASS",
+    "anonymous_api_rejected": "PASS",
+    "other_account_sees_zero_records": "PASS",
+    "other_account_delete_url_rejected": "PASS",
+    "record_and_reflection_survived_web_redeployment": "PASS",
+    "confirmed_owned_deletion_removed_record_and_reflection": "PASS"
+  },
+  "note": "Synthetic check-in 1 and its reflection persisted after the model-configuration redeploy; they were then deliberately deleted to verify cascading deletion. Record 3 remains. Private bootstrap configuration was removed after account creation."
+}

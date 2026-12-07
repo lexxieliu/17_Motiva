@@ -1,0 +1,100 @@
+{
+  "mode": "live",
+  "source_baseline": "c60c10c",
+  "measured_at_utc": "2026-12-07T04:42:24.664261+00:00",
+  "configured_models": "gemini-3.1-flash-lite",
+  "quality_rubric": "2 points each for owned persisted action, editable action persistence, reflection/history persistence, scoped API retrieval, and expected suggestion source. This is a workflow score. Human semantic AI quality must be rated separately.",
+  "cases": [
+    {
+      "test": 1,
+      "input": {
+        "goal": "Start a chemistry reaction-rates review",
+        "barrier": "start",
+        "minutes": 15
+      },
+      "expected_behavior": "Save a scoped check-in, suggest an editable action, persist a reflection, and retrieve it through history/API.",
+      "actual_output": "Open your textbook or lecture slides to the first page of the reaction rates chapter and write down the definition of reaction rate as your first note. This creates an immediate, low-stakes entry point into the material.",
+      "source": "ai",
+      "quality_1_to_10": 10,
+      "request_latency_ms": 4775.02,
+      "model_latency_ms": 4541,
+      "actual_model": "gemini-3.1-flash-lite",
+      "strategy": "start",
+      "estimated_minutes": 5,
+      "rationale": "Breaking the overwhelming task into a single, defined starting point removes the friction of deciding what to do first, helping you overcome the initial paralysis."
+    },
+    {
+      "test": 2,
+      "input": {
+        "goal": "Attempt one calculus derivative problem",
+        "barrier": "confidence",
+        "minutes": 10
+      },
+      "expected_behavior": "Save a scoped check-in, suggest an editable action, persist a reflection, and retrieve it through history/API.",
+      "actual_output": "Open your textbook or notes to find the derivative rule for a simple power function you already know. Write down that specific formula and apply it to just the first term of your problem.",
+      "source": "ai",
+      "quality_1_to_10": 10,
+      "request_latency_ms": 4221.34,
+      "model_latency_ms": 4186,
+      "actual_model": "gemini-3.1-flash-lite",
+      "strategy": "confidence",
+      "estimated_minutes": 5,
+      "rationale": "Starting with a rule you are already familiar with lowers the cognitive load and builds immediate momentum, helping to overcome the initial fear of the full problem."
+    },
+    {
+      "test": 3,
+      "input": {
+        "goal": "Connect statistics to my education research",
+        "barrier": "value",
+        "minutes": 8
+      },
+      "expected_behavior": "Save a scoped check-in, suggest an editable action, persist a reflection, and retrieve it through history/API.",
+      "actual_output": "Find one recent education research paper you find interesting and identify exactly which statistical test they used to support their main conclusion. Reflect on how knowing that specific test helps you understand or critique their argument better.",
+      "source": "ai",
+      "quality_1_to_10": 10,
+      "request_latency_ms": 4071.29,
+      "model_latency_ms": 4032,
+      "actual_model": "gemini-3.1-flash-lite",
+      "strategy": "value",
+      "estimated_minutes": 8,
+      "rationale": "By seeing statistics in action within a study you already value, you can bridge the gap between abstract concepts and real-world application."
+    },
+    {
+      "test": 4,
+      "input": {
+        "goal": "Review one SQL join example before class",
+        "barrier": "time",
+        "minutes": 5
+      },
+      "expected_behavior": "Save a scoped check-in, suggest an editable action, persist a reflection, and retrieve it through history/API.",
+      "actual_output": "Open your textbook or lecture notes to the specific page showing a basic INNER JOIN example. Read just that single query and trace how it combines data from the two tables.",
+      "source": "ai",
+      "quality_1_to_10": 10,
+      "request_latency_ms": 4272.2,
+      "model_latency_ms": 4236,
+      "actual_model": "gemini-3.1-flash-lite",
+      "strategy": "time",
+      "estimated_minutes": 5,
+      "rationale": "Since you have limited time and energy, focusing on a single, contained example removes the pressure of trying to master the entire concept at once."
+    },
+    {
+      "test": 5,
+      "input": {
+        "goal": "Outline the opening of a literature review",
+        "barrier": "other",
+        "minutes": 12
+      },
+      "expected_behavior": "Save a scoped check-in, suggest an editable action, persist a reflection, and retrieve it through history/API.",
+      "actual_output": "Jot down the three main themes or arguments you want to present in your literature review's introduction. Create this list as a simple bulleted outline to serve as your opening roadmap.",
+      "source": "ai",
+      "quality_1_to_10": 10,
+      "request_latency_ms": 3518.04,
+      "model_latency_ms": 3480,
+      "actual_model": "gemini-3.1-flash-lite",
+      "strategy": "other",
+      "estimated_minutes": 10,
+      "rationale": "By narrowing down the key themes first, you create a structural anchor that makes the rest of the outlining process feel less overwhelming."
+    }
+  ],
+  "cross_account_isolation": "PASS"
+}
