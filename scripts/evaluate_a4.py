@@ -5,11 +5,14 @@ sends only these synthetic learning goals. Results are measured at runtime.
 """
 import argparse
 import json
+import logging
 import os
 from pathlib import Path
 import sys
 import tempfile
 import time
+import re
+from datetime import datetime, timezone
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--live", action="store_true")
@@ -40,6 +43,19 @@ with tempfile.TemporaryDirectory(prefix="motiva-evaluation-") as scratch:
     from django.test import Client
     from motiva.models import CheckIn, Reflection
 
+    class ModelCapture(logging.Handler):
+        def __init__(self):
+            super().__init__()
+            self.model = None
+
+        def emit(self, record):
+            match = re.search(r"AI suggestion ok: model=(\S+)", record.getMessage())
+            if match:
+                self.model = match.group(1)
+
+    model_capture = ModelCapture()
+    logging.getLogger("motiva.ai_suggestions").addHandler(model_capture)
+
     call_command("migrate", interactive=False, verbosity=0)
     owner = get_user_model().objects.create_user("evaluation-owner")
     other = get_user_model().objects.create_user("evaluation-other")
@@ -59,6 +75,7 @@ with tempfile.TemporaryDirectory(prefix="motiva-evaluation-") as scratch:
                 "importance": 4, "demand": 3, "available_minutes": minutes,
                 "csrfmiddlewaretoken": client.cookies["csrftoken"].value}
         started = time.perf_counter()
+        model_capture.model = None
         response = client.post("/checkins/new/", data)
         latency_ms = round((time.perf_counter() - started) * 1000, 2)
         checkin = CheckIn.objects.filter(owner=owner, goal=goal).first()
@@ -87,12 +104,18 @@ with tempfile.TemporaryDirectory(prefix="motiva-evaluation-") as scratch:
             "actual_output": original_action, "source": checkin.suggestion_source,
             "quality_1_to_10": 2 * sum(points), "request_latency_ms": latency_ms,
             "model_latency_ms": checkin.ai_latency_ms,
+            "actual_model": model_capture.model,
+            "strategy": checkin.ai_strategy,
+            "estimated_minutes": checkin.ai_estimated_minutes,
+            "rationale": checkin.ai_rationale,
         })
     client.force_login(other)
     assert client.get("/api/history/").json()["count"] == 0
     connections.close_all()
 
-result = {"mode": "live" if args.live else "offline_fallback", "source_baseline": "ee2f327",
+result = {"mode": "live" if args.live else "offline_fallback", "source_baseline": "c60c10c",
+          "measured_at_utc": datetime.now(timezone.utc).isoformat(),
+          "configured_models": os.environ.get("GEMINI_MODEL", "application defaults"),
           "quality_rubric": "2 points each for owned persisted action, editable action persistence, reflection/history persistence, scoped API retrieval, and expected suggestion source. This is a workflow score. Human semantic AI quality must be rated separately.",
           "cases": rows, "cross_account_isolation": "PASS"}
 output = Path(args.output)
